@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>箭头直线消除 - 眼力闯关</title>
+    <style>
+        * {margin: 0;padding: 0;box-sizing: border-box;}
+        body {background: #1a1a1a;display: flex;flex-direction: column;align-items: center;padding: 10px;color: #fff;}
+        #info {margin-bottom: 8px;font-size: 14px;}
+        #gameBox {display: grid;background: #222;gap: 1px;}
+        .cell {width: 10px;height: 10px;background: #333;display: flex;align-items: center;justify-content: center;cursor: pointer;font-size: 8px;color: #4cd964;user-select: none;}
+        .empty {background: #2a2a2a;cursor: default;}
+    </style>
+</head>
+<body>
+    <div id="info">规则：点击箭头直线射出，不能被阻挡，一步错全部重置</div>
+    <div id="gameBox"></div>
+
+    <script>
+        // 【可自定义参数】
+        const ROW = 100;    // 行数
+        const COL = 100;    // 列数
+        const dirs = [
+            {dx:0, dy:-1, text:"↑"},
+            {dx:0, dy:1, text:"↓"},
+            {dx:-1, dy:0, text:"←"},
+            {dx:1, dy:0, text:"→"}
+        ];
+
+        let map = [];
+        let gameOver = false;
+        const box = document.getElementById("gameBox");
+
+        // 初始化网格样式
+        box.style.gridTemplateRows = `repeat(${ROW}, 1fr)`;
+        box.style.gridTemplateColumns = `repeat(${COL}, 1fr)`;
+
+        // 随机生成地图
+        function initMap() {
+            gameOver = false;
+            map = [];
+            box.innerHTML = "";
+            for(let y = 0; y < ROW; y++) {
+                map[y] = [];
+                for(let x = 0; x < COL; x++) {
+                    const cell = document.createElement("div");
+                    cell.className = "cell";
+                    // 70%概率生成箭头，可自行调整
+                    if(Math.random() < 0.7) {
+                        const d = dirs[Math.floor(Math.random() * 4)];
+                        map[y][x] = d;
+                        cell.innerText = d.text;
+                        cell.dataset.x = x;
+                        cell.dataset.y = y;
+                        cell.addEventListener("click", ()=>clickCell(x,y));
+                    } else {
+                        map[y][x] = null;
+                        cell.classList.add("empty");
+                    }
+                    box.appendChild(cell);
+                }
+            }
+        }
+
+        // 点击箭头逻辑
+        function clickCell(x, y) {
+            if(gameOver || !map[y][x]) return;
+            const d = map[y][x];
+            // 检测路径是否有阻挡
+            let cx = x + d.dx;
+            let cy = y + d.dy;
+            let hasBlock = false;
+
+            while(cx >=0 && cx < COL && cy >=0 && cy < ROW) {
+                if(map[cy][cx]) {
+                    hasBlock = true;
+                    break;
+                }
+                cx += d.dx;
+                cy += d.dy;
+            }
+
+            if(hasBlock) {
+                // 路径被阻挡，失败重置
+                alert("被阻挡了！闯关失败，重新开始");
+                initMap();
+                return;
+            }
+
+            // 无阻挡：清空整条线 + 自身
+            cx = x;
+            cy = y;
+            while(cx >=0 && cx < COL && cy >=0 && cy < ROW) {
+                map[cy][cx] = null;
+                const idx = cy * COL + cx;
+                box.children[idx].innerText = "";
+                box.children[idx].classList.add("empty");
+                cx += d.dx;
+                cy += d.dy;
+            }
+
+            // 判断是否全部清空
+            checkWin();
+        }
+
+        // 判断胜利
+        function checkWin() {
+            for(let y=0;y<ROW;y++){
+                for(let x=0;x<COL;x++){
+                    if(map[y][x]) return;
+                }
+            }
+            gameOver = true;
+            alert("恭喜！全部消除，闯关成功");
+        }
+
+        // 开局
+        initMap();
+    </script>
+</body>
+</html>
